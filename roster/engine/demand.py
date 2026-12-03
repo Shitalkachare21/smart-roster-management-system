@@ -2,11 +2,11 @@ import calendar
 from dataclasses import dataclass, field
 from datetime import date
 
-from availability.models import CompOffCredit  # noqa: F401  (kept for later steps)
-from organization.models import BrandProcess, Employee, ProcessAllocation
+from availability.models import CompOffCredit, CompOffRedemption, Leave, WeeklyOffRule
+from organization.models import BrandProcess, Employee, ProcessAllocation, Shift
 from rules.models import CompOffRule, CoverageOverride, Holiday
 
-from .compoff import RuleInfo
+from .compoff import CreditInfo, RuleInfo
 
 CalendarType = BrandProcess.CalendarType
 Role = ProcessAllocation.Role
@@ -87,6 +87,27 @@ class Allocation:
 
 
 @dataclass
+class LeaveInfo:  # NEW
+    employee_id: int
+    start: date
+    end: date
+
+
+@dataclass
+class RedemptionInfo:  # NEW
+    id: int
+    employee_id: int
+    date: date
+    credit_id: int = None
+
+
+@dataclass
+class WeeklyOffInfo:  # NEW
+    weekdays: list      # 0=Mon ... 6=Sun
+    is_fixed: bool
+
+
+@dataclass
 class PlanningData:
     year: int
     month: int
@@ -95,6 +116,11 @@ class PlanningData:
     employees: dict     # employee_id -> EmpInfo
     allocations: list   # list of Allocation
     comp_off_rules: dict  # (bp_id or None, day_type) -> RuleInfo
+    leaves: list = field(default_factory=list)            # NEW: approved leaves in the month
+    redemptions: list = field(default_factory=list)       # NEW: approved comp-off days in the month
+    credits: dict = field(default_factory=dict)           # NEW: employee_id -> [CreditInfo]
+    weekly_off_rules: dict = field(default_factory=dict)  # NEW: employee_id -> WeeklyOffInfo
+    shifts: dict = field(default_factory=dict)            # NEW: shift_id -> (start_time, end_time)
 
     @property
     def dates(self):
@@ -112,6 +138,12 @@ class PlanningData:
             if a.bp_id == bp_id and (roles is None or a.role in roles)
         ]
         return sorted(found, key=lambda a: a.priority)
+
+    def on_leave(self, employee_id, d):  # NEW
+        return any(
+            lv.employee_id == employee_id and lv.start <= d <= lv.end
+            for lv in self.leaves
+        )
 
 
 # ---------- Logic on top of the data ----------
@@ -143,6 +175,8 @@ def employee_is_needed(data, employee_id, d):
 
 def load_planning_data(year, month):
     holidays = set(Holiday.objects.values_list("date", flat=True))
+    dates = month_dates(year, month)
+    first, last = dates[0], dates[-1]
 
     bps = {}
     bp_qs = (
@@ -176,11 +210,12 @@ def load_planning_data(year, month):
         )
         for e in Employee.objects.filter(is_active=True)
     }
+    emp_ids = list(employees)
 
     allocations = [
         Allocation(a.employee_id, a.brand_process_id, a.role, a.priority)
         for a in ProcessAllocation.objects.filter(
-            brand_process_id__in=list(bps), employee_id__in=list(employees),
+            brand_process_id__in=list(bps), employee_id__in=emp_ids,
         )
     ]
 
@@ -189,7 +224,38 @@ def load_planning_data(year, month):
         for r in CompOffRule.objects.all()
     }
 
+    leaves = [
+        LeaveInfo(lv.employee_id, lv.start_date, lv.end_date)
+        for lv in Leave.objects.filter(
+            status=Leave.Status.APPROVED, start_date__lte=last, end_date__gte=first,
+            employee_id__in=emp_ids,
+        )
+    ]
+
+    redemptions = [
+        RedemptionInfo(r.id, r.employee_id, r.date, r.credit_id)
+        for r in CompOffRedemption.objects.filter(
+            status=CompOffRedemption.Status.APPROVED, date__range=(first, last),
+            employee_id__in=emp_ids,
+        )
+    ]
+
+    credits = {}
+    for c in CompOffCredit.objects.filter(employee_id__in=emp_ids):
+        credits.setdefault(c.employee_id, []).append(
+            CreditInfo(c.id, c.credit_value, c.expires_on, c.status)
+        )
+
+    weekly_off_rules = {
+        w.employee_id: WeeklyOffInfo(w.weekday_list(), w.is_fixed)
+        for w in WeeklyOffRule.objects.filter(employee_id__in=emp_ids)
+    }
+
+    shifts = {s.id: (s.start_time, s.end_time) for s in Shift.objects.all()}
+
     return PlanningData(
         year=year, month=month, holidays=holidays, bps=bps,
         employees=employees, allocations=allocations, comp_off_rules=comp_off_rules,
+        leaves=leaves, redemptions=redemptions, credits=credits,
+        weekly_off_rules=weekly_off_rules, shifts=shifts,
     )
