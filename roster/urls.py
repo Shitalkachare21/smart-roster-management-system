@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_changes
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -14,4 +14,6 @@ urlpatterns = [
     path("roster/<int:year>/<int:month>/edit/cell/", views.edit_cell, name="edit-cell"),
     path("roster/<int:year>/<int:month>/edit/preview/", views.edit_preview, name="edit-preview"),
     path("roster/<int:year>/<int:month>/edit/apply/", views.edit_apply, name="edit-apply"),
+    path("roster/<int:year>/<int:month>/changes/", views_changes.changes_view, name="changes"),
+    path("roster/<int:year>/<int:month>/changes/apply/", views_changes.changes_apply, name="changes-apply"),
 ]

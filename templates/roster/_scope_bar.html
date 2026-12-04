@@ -39,4 +39,7 @@
   <a class="btn btn-sm {% if scope == 'issues' %}btn-danger{% else %}btn-outline-danger{% endif %}"
      href="{% url 'issues' year month %}">Issues</a>
   <a class="btn btn-sm btn-outline-secondary" href="{% url 'home' %}?year={{ year }}&month={{ month }}">Dashboard</a>
+
+  <a class="btn btn-sm {% if scope == 'changes' %}btn-warning{% else %}btn-outline-warning{% endif %}"
+     href="{% url 'changes' year month %}">Changes</a>
 </div>

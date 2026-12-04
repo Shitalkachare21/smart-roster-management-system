@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Changes - {{ month_name }} {{ year }}{% endblock %}
+{% block content %}
+{% include "roster/_scope_bar.html" %}
+
+<h1 class="h4">Roster changes</h1>
+<p class="text-muted small">
+  Check what a change does to the {{ month_name }} {{ year }} roster <strong>before</strong> anything is saved.
+  Every suggested fix has been tested against all the roster rules.
+</p>
+
+<div class="row g-3">
+  <!-- ---------- Step 1: describe the change ---------- -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header py-2 fw-semibold">1. Describe the change</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'changes' year month %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="change_type" id="ct_leave" value="leave"
+                     {% if form.change_type != 'coverage' %}checked{% endif %}>
+              <label class="form-check-label" for="ct_leave">Employee leave</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="change_type" id="ct_cov" value="coverage"
+                     {% if form.change_type == 'coverage' %}checked{% endif %}>
+              <label class="form-check-label" for="ct_cov">New coverage requirement</label>
+            </div>
+          </div>
+
+          <div id="sec-leave">
+            <div class="mb-2">
+              <label class="form-label small mb-0" for="employee">Employee</label>
+              <select name="employee" id="employee" class="form-select">
+                <option value="">Choose...</option>
+                {% for e in employees %}
+                  <option value="{{ e.id }}" {% if form.employee == e.id|stringformat:"s" %}selected{% endif %}>{{ e.name }} ({{ e.code }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small mb-0" for="start_date">From</label>
+                <input type="date" class="form-control" name="start_date" id="start_date" value="{{ form.start_date }}">
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-0" for="end_date">To</label>
+                <input type="date" class="form-control" name="end_date" id="end_date" value="{{ form.end_date }}">
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small mb-0" for="leave_type">Leave type</label>
+              <select name="leave_type" id="leave_type" class="form-select">
+                <option value="PLANNED" {% if form.leave_type == 'PLANNED' %}selected{% endif %}>Planned</option>
+                <option value="SICK" {% if form.leave_type == 'SICK' %}selected{% endif %}>Sick</option>
+                <option value="OTHER" {% if form.leave_type == 'OTHER' %}selected{% endif %}>Other</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small mb-0" for="reason">Reason (optional)</label>
+              <input type="text" class="form-control" name="reason" id="reason" maxlength="255" value="{{ form.reason }}">
+            </div>
+          </div>
+
+          <div id="sec-coverage">
+            <div class="mb-2">
+              <label class="form-label small mb-0" for="bp">Brand - process</label>
+              <select name="bp" id="bp" class="form-select">
+                <option value="">Choose...</option>
+                {% for b in bps %}
+                  <option value="{{ b.id }}" {% if form.bp == b.id|stringformat:"s" %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-4">
+                <label class="form-label small mb-0" for="min_coverage">Minimum people</label>
+                <input type="number" min="0" max="20" class="form-control" name="min_coverage" id="min_coverage" value="{{ form.min_coverage|default:'2' }}">
+              </div>
+              <div class="col-8">
+                <label class="form-label small mb-0" for="scope">Applies to</label>
+                <select name="scope" id="scope" class="form-select">
+                  <option value="weekday" {% if form.scope != 'date' %}selected{% endif %}>Every one of a weekday</option>
+                  <option value="date" {% if form.scope == 'date' %}selected{% endif %}>One specific date</option>
+                </select>
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small mb-0" for="weekday">Weekday</label>
+                <select name="weekday" id="weekday" class="form-select">
+                  {% for num, name in weekdays %}
+                    <option value="{{ num }}" {% if form.weekday == num|stringformat:"s" %}selected{% endif %}>{{ name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-0" for="on_date">Date</label>
+                <input type="date" class="form-control" name="on_date" id="on_date" value="{{ form.on_date }}">
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small mb-0" for="note">Note (optional)</label>
+              <input type="text" class="form-control" name="note" id="note" maxlength="255" value="{{ form.note }}">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Analyse impact</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header py-2 fw-semibold">Recent changes</div>
+      <ul class="list-group list-group-flush small">
+        {% for log in recent_changes %}
+          <li class="list-group-item">
+            <div class="text-muted">{{ log.timestamp|date:"j M H:i" }}</div>
+            {{ log.details.summary }}
+            {% for text in log.details.fixes_applied %}<div class="text-muted">Fix: {{ text }}</div>{% endfor %}
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">No changes have been applied yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- ---------- Step 2: impact and fixes ---------- -->
+  <div class="col-lg-7">
+    {% if analysis %}
+      <form method="post" action="{% url 'changes-apply' year month %}">
+        {% csrf_token %}
+        {% for key, value in form.items %}
+          {% if key != 'csrfmiddlewaretoken' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}
+        {% endfor %}
+
+        <div class="card mb-3">
+          <div class="card-header py-2 fw-semibold">2. Impact</div>
+          <div class="card-body">
+            <p class="mb-2">{{ analysis.description }}</p>
+            <p class="small mb-2">
+              Before: <strong>{{ analysis.before.ERROR }}</strong> errors, <strong>{{ analysis.before.WARNING }}</strong> warnings.
+              After the change: <strong>{{ analysis.after.ERROR }}</strong> errors, <strong>{{ analysis.after.WARNING }}</strong> warnings.
+            </p>
+            {% for note in analysis.notes %}<div class="alert alert-info py-1 small">{{ note }}</div>{% endfor %}
+
+            {% if analysis.gaps %}
+              <h6 class="text-danger mt-3">Coverage gaps created ({{ analysis.gaps|length }})</h6>
+              {% for g in analysis.gaps %}
+                <div class="border rounded p-2 mb-2 bg-white">
+                  <div class="fw-semibold">
+                    {{ g.bp_label }} &middot; {{ g.date|date:"D j M" }}
+                    <span class="badge text-bg-danger">{{ g.assigned }} of {{ g.required }} people</span>
+                  </div>
+                  <div class="small text-muted">{{ g.message }}</div>
+                  {% if g.fixes %}
+                    <div class="small fw-semibold mt-2">Verified fixes (tick to apply)</div>
+                    {% for f in g.fixes %}
+                      <div class="form-check small">
+                        <input class="form-check-input" type="checkbox" name="fix" value="{{ f.key }}"
+                               id="fix-{{ forloop.parentloop.counter }}-{{ forloop.counter }}"
+                               {% if forloop.first %}checked{% endif %}>
+                        <label class="form-check-label" for="fix-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">
+                          {{ f.description }}
+                          {% if f.fully_resolves %}<span class="badge text-bg-success">fully covers the gap</span>
+                          {% else %}<span class="badge text-bg-warning">partly covers the gap</span>{% endif %}
+                          {% if f.new_warnings %}<span class="badge text-bg-light border">+{{ f.new_warnings }} warning(s)</span>{% endif %}
+                        </label>
+                      </div>
+                    {% endfor %}
+                  {% endif %}
+                  {% for a in g.advice %}<div class="small text-muted mt-1">&bull; {{ a }}</div>{% endfor %}
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="alert alert-success py-2 mb-0">This change does not create any coverage gap.</div>
+            {% endif %}
+
+            {% if analysis.other_new %}
+              <h6 class="mt-3">Other new issues ({{ analysis.other_new|length }})</h6>
+              <ul class="list-group list-group-flush small issue-list">
+                {% for i in analysis.other_new %}
+                  <li class="list-group-item">
+                    <span class="badge text-bg-{% if i.severity == 'ERROR' %}danger{% elif i.severity == 'WARNING' %}warning{% else %}info{% endif %}">{{ i.severity }}</span>
+                    {{ i.message }}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+
+            {% if analysis.resolved %}
+              <h6 class="mt-3 text-success">Issues this change removes ({{ analysis.resolved|length }})</h6>
+              <ul class="list-group list-group-flush small issue-list">
+                {% for i in analysis.resolved %}<li class="list-group-item">{{ i.message }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header py-2 fw-semibold">3. Apply</div>
+          <div class="card-body">
+            {% if roster.status == 'PUBLISHED' %}
+              <div class="alert alert-warning mb-0">This roster is published, so changes cannot be applied. The analysis above is for information only.</div>
+            {% else %}
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="mode" id="mode_fixes" value="fixes" {% if analysis.has_fixes %}checked{% endif %}>
+                <label class="form-check-label" for="mode_fixes">Apply the change and the <strong>ticked fixes</strong></label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="mode" id="mode_flag" value="flag" {% if not analysis.has_fixes %}checked{% endif %}>
+                <label class="form-check-label" for="mode_flag">Apply the change only and <strong>flag the gaps</strong> for me to resolve</label>
+              </div>
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="radio" name="mode" id="mode_regen" value="regenerate">
+                <label class="form-check-label" for="mode_regen">Apply the change and <strong>regenerate the whole month</strong> (locked days are kept, other manual edits are lost)</label>
+              </div>
+              <button type="submit" class="btn btn-success">Apply</button>
+            {% endif %}
+          </div>
+        </div>
+      </form>
+    {% else %}
+      <div class="alert alert-secondary">Describe a change on the left and press <strong>Analyse impact</strong>.</div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+(function () {
+  var leave = document.getElementById("sec-leave");
+  var coverage = document.getElementById("sec-coverage");
+  function sync() {
+    var isLeave = document.getElementById("ct_leave").checked;
+    leave.style.display = isLeave ? "" : "none";
+    coverage.style.display = isLeave ? "none" : "";
+  }
+  document.querySelectorAll('input[name="change_type"]').forEach(function (radio) {
+    radio.addEventListener("change", sync);
+  });
+  sync();
+})();
+</script>
+{% endblock %}
