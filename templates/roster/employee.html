@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ employee.name }} - {{ month_name }} {{ year }}{% endblock %}
+{% block content %}
+{% include "roster/_scope_bar.html" %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h4 mb-0">{{ employee.name }}</h1>
+    <div class="text-muted small">{{ employee.code }}{% if employee.pod %} &middot; {{ employee.pod.name }}{% endif %}
+      &middot; {{ employee.weekly_offs_per_week }} weekly off per week &middot; max {{ employee.max_consecutive_days }} days in a row
+      &middot; comp-off {% if employee.comp_off_eligible %}eligible{% else %}not eligible{% endif %}</div>
+  </div>
+  <div>
+    <span class="badge text-bg-{% if roster.status == 'PUBLISHED' %}success{% else %}secondary{% endif %}">{{ roster.get_status_display }}</span>
+    <span class="text-muted small">click a day to edit</span>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="row text-center g-2 mb-3">
+      <div class="col"><div class="border rounded bg-white p-2"><div class="fs-5">{{ stats.work }}</div><div class="small text-muted">working</div></div></div>
+      <div class="col"><div class="border rounded bg-white p-2"><div class="fs-5">{{ stats.weekoff }}</div><div class="small text-muted">weekly offs</div></div></div>
+      <div class="col"><div class="border rounded bg-white p-2"><div class="fs-5">{{ stats.holiday }}</div><div class="small text-muted">holidays</div></div></div>
+      <div class="col"><div class="border rounded bg-white p-2"><div class="fs-5">{{ stats.leave }}</div><div class="small text-muted">leave</div></div></div>
+      <div class="col"><div class="border rounded bg-white p-2"><div class="fs-5">{{ stats.compoff }}</div><div class="small text-muted">comp-off</div></div></div>
+      <div class="col"><div class="border rounded bg-white p-2"><div class="fs-5">{{ stats.backup_days }}</div><div class="small text-muted">backup days</div></div></div>
+    </div>
+
+    <table class="cal-table">
+      <thead><tr>{% for name in weekday_names %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for week in weeks %}
+          <tr>
+            {% for c in week %}
+              {% if c %}
+                <td class="cal-cell editable-cell {{ c.css }}{% if c.issue %} has-{{ c.issue }}{% endif %}{% if c.manual %} manual{% endif %}"
+                    data-employee="{{ employee.id }}" data-date="{{ c.iso }}">
+                  <div class="cal-day">{{ c.day }}{% if c.holiday %} <span class="cal-hol" title="{{ c.holiday }}">&#9733;</span>{% endif %}</div>
+                  <div class="cal-status">{{ c.label }}{% if c.locked %} (locked){% endif %}</div>
+                  {% for a in c.assignments %}
+                    <div class="cal-assign">{{ a.text }} <span class="text-muted">{{ a.shift }}{% if a.source == 'BACKUP' %} &middot; backup{% endif %}</span></div>
+                  {% endfor %}
+                </td>
+              {% else %}
+                <td class="cal-empty"></td>
+              {% endif %}
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card mb-3">
+      <div class="card-header py-2 fw-semibold">Allocations</div>
+      <ul class="list-group list-group-flush small">
+        {% for a in allocations %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ a.brand_process }}</span>
+            <span class="badge text-bg-{% if a.role == 'BACKUP' %}secondary{% else %}primary{% endif %}">{{ a.get_role_display }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">No allocations.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header py-2 fw-semibold">Leave and comp-off this month</div>
+      <ul class="list-group list-group-flush small">
+        {% for l in leaves %}
+          <li class="list-group-item">Leave {{ l.start_date|date:"j M" }} - {{ l.end_date|date:"j M" }} ({{ l.get_leave_type_display }}, {{ l.get_status_display }})</li>
+        {% endfor %}
+        {% for r in redemptions %}
+          <li class="list-group-item">Comp-off on {{ r.date|date:"j M" }} ({{ r.get_status_display }})</li>
+        {% endfor %}
+        {% if not leaves and not redemptions %}<li class="list-group-item text-muted">None.</li>{% endif %}
+      </ul>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header py-2 fw-semibold">Comp-off credits (available: {{ balance }})</div>
+      <ul class="list-group list-group-flush small">
+        {% for c in credits %}
+          <li class="list-group-item">{{ c.credit_value }} earned {{ c.earned_on|date:"j M Y" }} ({{ c.get_day_type_display }}), expires {{ c.expires_on|date:"j M Y" }} - {{ c.get_status_display }}</li>
+        {% empty %}
+          <li class="list-group-item text-muted">No credits.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-2 fw-semibold">Issues for this employee</div>
+      <ul class="list-group list-group-flush small issue-list">
+        {% for i in issues %}
+          <li class="list-group-item">
+            <span class="badge text-bg-{% if i.severity == 'ERROR' %}danger{% elif i.severity == 'WARNING' %}warning{% else %}info{% endif %}">{{ i.severity }}</span>
+            {% if i.date %}<strong>{{ i.date|date:"D j M" }}</strong>{% endif %} {{ i.message }}
+          </li>
+        {% empty %}
+          <li class="list-group-item text-success">No issues.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% include "roster/_edit_modal.html" %}
+{% endblock %}

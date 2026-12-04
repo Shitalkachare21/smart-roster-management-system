@@ -1,0 +1,36 @@
+{% if emp_rows %}
+<div class="grid-wrap">
+  <table class="roster-grid">
+    <thead>
+      <tr>
+        <th class="sticky-col name-col">Employee</th>
+        {% for h in headers %}
+          <th class="day{% if h.is_sun %} sun{% endif %}{% if h.holiday %} hol{% endif %}" title="{{ h.holiday }}">{{ h.day }}<small>{{ h.wd }}</small></th>
+        {% endfor %}
+        <th class="sum" title="Working days">W</th>
+        <th class="sum" title="Weekly offs">O</th>
+        <th class="sum" title="Leave, holiday, comp-off">Oth</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in emp_rows %}
+        <tr>
+          <th class="sticky-col name-col">
+            <a href="{% url 'employee' year month row.employee.id %}">{{ row.employee.name }}</a>
+            <small class="text-muted d-block">{{ row.employee.code }}{% if row.employee.pod %} &middot; {{ row.employee.pod.name }}{% endif %}</small>
+          </th>
+          {% for c in row.cells %}
+            <td class="cell editable-cell {{ c.css }}{% if c.issue %} has-{{ c.issue }}{% endif %}{% if c.manual %} manual{% endif %}"
+                data-employee="{{ row.employee.id }}" data-date="{{ c.iso }}" title="{{ c.tip }}">{{ c.code }}{% if c.backup %}<sup>B</sup>{% endif %}</td>
+          {% endfor %}
+          <td class="sum">{{ row.work }}</td>
+          <td class="sum">{{ row.off }}</td>
+          <td class="sum">{{ row.other }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="alert alert-secondary">No employees to show for this view.</div>
+{% endif %}

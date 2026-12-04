@@ -1,0 +1,37 @@
+{% if cov_rows %}
+<div class="grid-wrap">
+  <table class="roster-grid">
+    <thead>
+      <tr>
+        <th class="sticky-col name-col">Brand - Process</th>
+        {% for h in headers %}
+          <th class="day{% if h.is_sun %} sun{% endif %}{% if h.holiday %} hol{% endif %}" title="{{ h.holiday }}">{{ h.day }}<small>{{ h.wd }}</small></th>
+        {% endfor %}
+        <th class="sum" title="Days short of the minimum">Short</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in cov_rows %}
+        <tr>
+          <th class="sticky-col name-col">
+            <a href="{% url 'brand' year month row.brand_id %}">{{ row.bp.brand }}</a>
+            <small class="d-block"><a class="text-muted" href="{% url 'process' year month row.process_id %}">{{ row.bp.process }}</a></small>
+          </th>
+          {% for c in row.cells %}
+            <td class="cell {{ c.css }}" title="{{ c.tip }}">{{ c.text }}</td>
+          {% endfor %}
+          <td class="sum{% if row.short_days %} text-danger fw-bold{% endif %}">{{ row.short_days }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="small text-muted mt-1">
+  Each cell shows how many people are assigned. <span class="legend cov-ok">covered</span>
+  <span class="legend cov-low">below minimum</span>
+  <span class="legend cov-none">nobody assigned</span>
+  <span class="legend cov-closed">closed</span>. Hover a cell for names.
+</div>
+{% else %}
+  <div class="alert alert-secondary">No brand-processes to show for this view.</div>
+{% endif %}

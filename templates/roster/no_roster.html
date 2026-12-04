@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}No roster - {{ month_name }} {{ year }}{% endblock %}
+{% block content %}
+{% include "roster/_scope_bar.html" %}
+<div class="card">
+  <div class="card-body">
+    <h1 class="h5">No roster for {{ month_name }} {{ year }}</h1>
+    <p class="text-muted">A roster has not been generated for this month yet.</p>
+    <form method="post" action="{% url 'generate' year month %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-success">Generate roster for {{ month_name }} {{ year }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

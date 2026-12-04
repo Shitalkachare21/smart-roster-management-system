@@ -1,0 +1,42 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="btn-group btn-group-sm">
+    <a class="btn btn-outline-secondary" href="{% url 'company' prev.year prev.month %}" title="Previous month">&laquo;</a>
+    <span class="btn btn-light disabled fw-semibold">{{ month_name }} {{ year }}</span>
+    <a class="btn btn-outline-secondary" href="{% url 'company' next.year next.month %}" title="Next month">&raquo;</a>
+  </div>
+
+  <a class="btn btn-sm {% if scope == 'company' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+     href="{% url 'company' year month %}">Company</a>
+
+  <div class="dropdown">
+    <button class="btn btn-sm {% if scope == 'pod' %}btn-primary{% else %}btn-outline-primary{% endif %} dropdown-toggle" data-bs-toggle="dropdown">Pod</button>
+    <ul class="dropdown-menu scrollable-menu">
+      {% for p in nav_pods %}<li><a class="dropdown-item" href="{% url 'pod' year month p.id %}">{{ p.name }}</a></li>{% endfor %}
+    </ul>
+  </div>
+
+  <div class="dropdown">
+    <button class="btn btn-sm {% if scope == 'brand' %}btn-primary{% else %}btn-outline-primary{% endif %} dropdown-toggle" data-bs-toggle="dropdown">Brand</button>
+    <ul class="dropdown-menu scrollable-menu">
+      {% for b in nav_brands %}<li><a class="dropdown-item" href="{% url 'brand' year month b.id %}">{{ b.name }}</a></li>{% endfor %}
+    </ul>
+  </div>
+
+  <div class="dropdown">
+    <button class="btn btn-sm {% if scope == 'process' %}btn-primary{% else %}btn-outline-primary{% endif %} dropdown-toggle" data-bs-toggle="dropdown">Process</button>
+    <ul class="dropdown-menu scrollable-menu">
+      {% for p in nav_processes %}<li><a class="dropdown-item" href="{% url 'process' year month p.id %}">{{ p.name }}</a></li>{% endfor %}
+    </ul>
+  </div>
+
+  <div class="dropdown">
+    <button class="btn btn-sm {% if scope == 'employee' %}btn-primary{% else %}btn-outline-primary{% endif %} dropdown-toggle" data-bs-toggle="dropdown">Employee</button>
+    <ul class="dropdown-menu scrollable-menu">
+      {% for e in nav_employees %}<li><a class="dropdown-item" href="{% url 'employee' year month e.id %}">{{ e.name }}</a></li>{% endfor %}
+    </ul>
+  </div>
+
+  <a class="btn btn-sm {% if scope == 'issues' %}btn-danger{% else %}btn-outline-danger{% endif %}"
+     href="{% url 'issues' year month %}">Issues</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'home' %}?year={{ year }}&month={{ month }}">Dashboard</a>
+</div>

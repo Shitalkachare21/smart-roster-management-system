@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Issues - {{ month_name }} {{ year }}{% endblock %}
+{% block content %}
+{% include "roster/_scope_bar.html" %}
+
+<h1 class="h4">Issues for {{ month_name }} {{ year }}</h1>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <form method="get" class="row g-2 align-items-end mb-3">
+      <div class="col-auto">
+        <label class="form-label small mb-0" for="severity">Severity</label>
+        <select name="severity" id="severity" class="form-select form-select-sm">
+          <option value="">All</option>
+          <option value="ERROR" {% if severity == 'ERROR' %}selected{% endif %}>Errors</option>
+          <option value="WARNING" {% if severity == 'WARNING' %}selected{% endif %}>Warnings</option>
+          <option value="INFO" {% if severity == 'INFO' %}selected{% endif %}>Info</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label small mb-0" for="type">Type</label>
+        <select name="type" id="type" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for t in type_names %}<option value="{{ t }}" {% if issue_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label small mb-0" for="employee">Employee</label>
+        <select name="employee" id="employee" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for e in employees %}<option value="{{ e.id }}" {% if employee_id == e.id|stringformat:"s" %}selected{% endif %}>{{ e.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-auto"><button class="btn btn-sm btn-primary" type="submit">Filter</button></div>
+      <div class="col-auto"><a class="btn btn-sm btn-outline-secondary" href="{% url 'issues' year month %}">Reset</a></div>
+    </form>
+
+    <div class="small text-muted mb-2">Showing {{ issues|length }} of {{ total }} matching issues (max 500 shown).</div>
+    <div class="card">
+      <ul class="list-group list-group-flush small">
+        {% for i in issues %}
+          <li class="list-group-item">
+            <span class="badge text-bg-{% if i.severity == 'ERROR' %}danger{% elif i.severity == 'WARNING' %}warning{% else %}info{% endif %}">{{ i.severity }}</span>
+            <span class="badge text-bg-light border">{{ i.issue_type }}</span>
+            {% if i.date %}<strong>{{ i.date|date:"D j M" }}</strong>{% endif %}
+            {{ i.message }}
+            {% if i.suggestion %}<div class="text-muted">Suggestion: {{ i.suggestion }}</div>{% endif %}
+            <div>
+              {% if i.employee_id %}<a href="{% url 'employee' year month i.employee_id %}">Open {{ i.employee.name }}</a>{% endif %}
+              {% if i.brand_process_id %}<a class="ms-2" href="{% url 'brand' year month i.brand_process.brand_id %}">Open {{ i.brand_process.brand.name }}</a>{% endif %}
+            </div>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-success">No issues match these filters.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header py-2 fw-semibold">Summary by type</div>
+      <table class="table table-sm mb-0 small">
+        <tbody>
+          {% for row in type_counts %}
+            <tr>
+              <td><span class="badge text-bg-{% if row.severity == 'ERROR' %}danger{% elif row.severity == 'WARNING' %}warning{% else %}info{% endif %}">{{ row.severity }}</span></td>
+              <td><a href="?type={{ row.issue_type }}">{{ row.issue_type }}</a></td>
+              <td class="text-end">{{ row.n }}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="text-muted">No issues.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

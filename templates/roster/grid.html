@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - {{ month_name }} {{ year }}{% endblock %}
+{% block content %}
+{% include "roster/_scope_bar.html" %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h4 mb-0">{{ title }}</h1>
+    <div class="text-muted small">{{ subtitle }}</div>
+  </div>
+  <div>
+    <span class="badge text-bg-{% if roster.status == 'PUBLISHED' %}success{% else %}secondary{% endif %}">{{ roster.get_status_display }}</span>
+    <span class="text-muted small">version {{ roster.version }} &middot; click any cell to edit</span>
+  </div>
+</div>
+
+{% include "roster/_issues_panel.html" %}
+
+<div class="small mb-2">
+  <span class="legend st-work">W working</span>
+  <span class="legend st-weekoff">O weekly off</span>
+  <span class="legend st-holiday">H public holiday</span>
+  <span class="legend st-leave">L leave</span>
+  <span class="legend st-compoff">C comp-off</span>
+  <span class="legend has-error">red outline = error</span>
+  <span class="legend has-warning">amber outline = warning</span>
+  <span class="text-muted">B = backup assignment, underline = manual edit</span>
+</div>
+
+<h2 class="h6">Schedule</h2>
+{% include "roster/_employee_grid.html" %}
+
+<h2 class="h6 mt-4">Daily coverage</h2>
+{% include "roster/_coverage_table.html" %}
+
+{% include "roster/_edit_modal.html" %}
+{% endblock %}

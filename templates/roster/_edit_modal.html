@@ -1,0 +1,22 @@
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true"
+     data-cell-url="{% url 'edit-cell' year month %}"
+     data-preview-url="{% url 'edit-preview' year month %}"
+     data-apply-url="{% url 'edit-apply' year month %}">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editTitle">Edit</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="editBody">Loading...</div>
+        <div id="editResult" class="mt-3"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-outline-primary" id="editPreview">Preview impact</button>
+        <button type="button" class="btn btn-primary" id="editSave">Save</button>
+      </div>
+    </div>
+  </div>
+</div>

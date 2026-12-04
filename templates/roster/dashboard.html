@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Roster Manager{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h1 class="h4">Smart Roster Management System</h1>
+        <p class="text-muted mb-3">Plan, generate, validate and edit monthly rosters across brands, processes and pods.</p>
+        <form method="get" class="row g-2 align-items-end">
+          <div class="col-auto">
+            <label class="form-label small mb-0" for="month">Month</label>
+            <select name="month" id="month" class="form-select">
+              {% for num, name in months %}<option value="{{ num }}" {% if num == month %}selected{% endif %}>{{ name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-auto">
+            <label class="form-label small mb-0" for="year">Year</label>
+            <select name="year" id="year" class="form-select">
+              {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-auto"><button type="submit" class="btn btn-primary">Select month</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-body">
+        <h2 class="h5">{{ month_name }} {{ year }}</h2>
+        {% if roster %}
+          <p class="mb-2">
+            <span class="badge text-bg-{% if roster.status == 'PUBLISHED' %}success{% else %}secondary{% endif %}">{{ roster.get_status_display }}</span>
+            <span class="text-muted small">version {{ roster.version }}</span>
+          </p>
+          <div class="row text-center g-2 mb-3">
+            <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="fs-4">{{ entry_count }}</div><div class="small text-muted">daily entries</div></div></div>
+            <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="fs-4">{{ assignment_count }}</div><div class="small text-muted">assignments</div></div></div>
+            <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="fs-4">{{ backup_count }}</div><div class="small text-muted">backup assignments</div></div></div>
+            <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="fs-4">{{ stats.percent }}%</div><div class="small text-muted">coverage met</div></div></div>
+          </div>
+          <p class="small text-muted">
+            {{ stats.met_days }} of {{ stats.required_days }} required brand-process days are fully covered;
+            {{ stats.short_days }} are short.
+          </p>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <a class="btn btn-primary" href="{% url 'company' year month %}">Open company roster</a>
+            <a class="btn btn-outline-danger" href="{% url 'issues' year month %}">View issues</a>
+          </div>
+        {% else %}
+          <p class="text-muted">No roster has been generated for this month.</p>
+        {% endif %}
+
+        <form method="post" action="{% url 'generate' year month %}" class="border-top pt-3">
+          {% csrf_token %}
+          {% if roster %}
+            {% if roster.status == 'PUBLISHED' %}
+              <div class="alert alert-info py-2 small mb-0">This roster is published and cannot be regenerated.</div>
+            {% else %}
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="confirm" value="yes" id="confirmRegen" required>
+                <label class="form-check-label small" for="confirmRegen">I understand that regenerating replaces the current draft. Only days locked in the editor are kept; other manual edits are discarded.</label>
+              </div>
+              <button type="submit" class="btn btn-warning">Regenerate roster</button>
+            {% endif %}
+          {% else %}
+            <button type="submit" class="btn btn-success">Generate roster for {{ month_name }} {{ year }}</button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+
+    {% if roster %}{% include "roster/_issues_panel.html" %}{% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header py-2 fw-semibold">All rosters</div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Month</th><th>Status</th><th class="text-end">Errors</th><th class="text-end">Warnings</th></tr></thead>
+        <tbody>
+          {% for r in rosters %}
+            <tr>
+              <td><a href="{% url 'company' r.year r.month %}">{{ r.year }}-{{ r.month|stringformat:"02d" }}</a> <small class="text-muted">v{{ r.version }}</small></td>
+              <td>{{ r.get_status_display }}</td>
+              <td class="text-end">{{ r.n_errors }}</td>
+              <td class="text-end">{{ r.n_warnings }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-muted small">No rosters yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
