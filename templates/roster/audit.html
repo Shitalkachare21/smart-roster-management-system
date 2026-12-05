@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Audit trail - {{ month_name }} {{ year }}{% endblock %}
+{% block content %}
+{% include "roster/_scope_bar.html" %}
+<h1 class="h4">Audit trail for {{ month_name }} {{ year }}</h1>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <thead class="table-light"><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="text-nowrap">{{ row.log.timestamp|date:"j M Y H:i" }}</td>
+            <td>{% if row.log.user %}{{ row.log.user }}{% else %}<span class="text-muted">system</span>{% endif %}</td>
+            <td><span class="badge text-bg-light border">{{ row.log.action }}</span></td>
+            <td>{{ row.text }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-muted">Nothing has been recorded for this roster yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

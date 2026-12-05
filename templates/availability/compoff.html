@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Comp-off - Roster Manager{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Comp-off credits and redemptions</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'credit-new' %}">Add credit</a>
+    <a class="btn btn-primary" href="{% url 'redemption-new' %}">Request comp-off day</a>
+  </div>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label class="form-label small mb-0" for="employee">Employee</label>
+    <select name="employee" id="employee" class="form-select form-select-sm">
+      <option value="">All</option>
+      {% for e in employees %}<option value="{{ e.id }}" {% if employee_id == e.id|stringformat:"s" %}selected{% endif %}>{{ e.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <label class="form-label small mb-0" for="status">Credit status</label>
+    <select name="status" id="status" class="form-select form-select-sm">
+      <option value="">All</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary" type="submit">Filter</button></div>
+  <div class="col-auto"><a class="btn btn-sm btn-outline-secondary" href="{% url 'compoff' %}">Reset</a></div>
+</form>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header py-2 fw-semibold">Available balances</div>
+      <table class="table table-sm mb-0 small">
+        <thead class="table-light"><tr><th>Employee</th><th class="text-end">Balance</th><th>Next expiry</th></tr></thead>
+        <tbody>
+          {% for b in balances %}
+            <tr>
+              <td>{{ b.employee.name }}</td>
+              <td class="text-end">{{ b.balance }}{% if b.expiring_soon %} <span class="badge text-bg-warning" title="Expires within 14 days">{{ b.expiring_soon }} soon</span>{% endif %}</td>
+              <td>{{ b.next_expiry|date:"j M Y" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-muted">Nobody holds an available credit.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header py-2 fw-semibold">Credits earned</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Employee</th><th>Earned</th><th>For</th><th>Value</th><th>Expires</th><th>Status</th><th>Source</th><th></th></tr></thead>
+          <tbody>
+            {% for c in credits %}
+              <tr>
+                <td>{{ c.employee.name }}</td>
+                <td>{{ c.earned_on|date:"j M Y" }}</td>
+                <td>{{ c.get_day_type_display }}</td>
+                <td>{{ c.credit_value }}</td>
+                <td>{{ c.expires_on|date:"j M Y" }}</td>
+                <td><span class="badge text-bg-{% if c.status == 'AVAILABLE' %}success{% elif c.status == 'USED' %}secondary{% else %}light border{% endif %}">{{ c.get_status_display }}</span></td>
+                <td>{{ c.get_source_display }}</td>
+                <td class="text-end">
+                  {% if c.status == 'AVAILABLE' %}
+                    <form method="post" action="{% url 'credit-cancel' c.id %}" class="d-inline" onsubmit="return confirm('Cancel this credit?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Cancel</button></form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="8" class="text-muted">No credits match these filters.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-2 fw-semibold">Comp-off days taken</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Employee</th><th>Day</th><th>Status</th><th>Credit used</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            {% for r in redemptions %}
+              <tr>
+                <td>{{ r.employee.name }}</td>
+                <td>{{ r.date|date:"D j M Y" }}</td>
+                <td><span class="badge text-bg-{% if r.status == 'APPROVED' %}success{% elif r.status == 'REJECTED' %}danger{% else %}warning{% endif %}">{{ r.get_status_display }}</span></td>
+                <td>{% if r.credit %}{{ r.credit.credit_value }} earned {{ r.credit.earned_on|date:"j M" }}{% else %}-{% endif %}</td>
+                <td class="text-end text-nowrap">
+                  {% if r.status == 'PENDING' %}
+                    <form method="post" action="{% url 'redemption-action' r.id 'approve' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-success">Approve</button></form>
+                    <form method="post" action="{% url 'redemption-action' r.id 'reject' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Reject</button></form>
+                  {% elif r.status == 'APPROVED' %}
+                    <form method="post" action="{% url 'redemption-action' r.id 'reject' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Reject</button></form>
+                  {% endif %}
+                  <form method="post" action="{% url 'redemption-action' r.id 'cancel' %}" class="d-inline" onsubmit="return confirm('Remove this request?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Remove</button></form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-muted">No comp-off days have been requested.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="small text-muted mt-2">
+  Credits are created automatically when a roster is published (for example, working a public holiday where the
+  comp-off rules allow it). A credit is only used up when a comp-off request is approved.
+</p>
+{% endblock %}

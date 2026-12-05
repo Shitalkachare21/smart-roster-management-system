@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Publish - {{ month_name }} {{ year }}{% endblock %}
+{% block content %}
+{% include "roster/_scope_bar.html" %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h4 mb-0">Publish and export</h1>
+    <div class="text-muted small">{{ month_name }} {{ year }} &middot; version {{ roster.version }}</div>
+  </div>
+  <span class="badge text-bg-{% if roster.status == 'PUBLISHED' %}success{% else %}secondary{% endif %} fs-6">{{ roster.get_status_display }}</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header py-2 fw-semibold">Readiness check</div>
+      <div class="card-body">
+        <p class="mb-2">
+          <span class="badge text-bg-{% if ready.errors %}danger{% else %}success{% endif %}">{{ ready.errors }} errors</span>
+          <span class="badge text-bg-warning">{{ ready.warnings }} warnings</span>
+          <span class="badge text-bg-info">{{ ready.infos }} info</span>
+        </p>
+        {% if ready.errors %}
+          <div class="alert alert-danger py-2 small">Mandatory rules are still broken. Fix them in the editor or on the Changes page before publishing.</div>
+          <ul class="list-group list-group-flush small issue-list">
+            {% for i in ready.top_errors %}
+              <li class="list-group-item">{% if i.date %}<strong>{{ i.date|date:"D j M" }}</strong>{% endif %} {{ i.message }}
+                {% if i.suggestion %}<div class="text-muted">Suggestion: {{ i.suggestion }}</div>{% endif %}</li>
+            {% endfor %}
+          </ul>
+          <a class="btn btn-sm btn-outline-danger mt-2" href="{% url 'issues' year month %}?severity=ERROR">All errors</a>
+        {% else %}
+          <div class="alert alert-success py-2 small mb-0">No mandatory rule is broken. This roster is ready to publish.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-2 fw-semibold">Comp-off credits this roster will create ({{ ready.credits|length }})</div>
+      <table class="table table-sm mb-0 small">
+        <thead class="table-light"><tr><th>Employee</th><th>Worked</th><th>For</th><th>Credit</th><th>Expires</th></tr></thead>
+        <tbody>
+          {% for c in ready.credits %}
+            <tr><td>{{ c.employee }}</td><td>{{ c.date|date:"D j M" }}</td><td>{{ c.day_type }}</td><td>{{ c.value }}</td><td>{{ c.expires_on|date:"j M Y" }}</td></tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">Nobody earns a comp-off under the current rules.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header py-2 fw-semibold">Publish</div>
+      <div class="card-body">
+        {% if roster.status == 'PUBLISHED' %}
+          <p class="small">Published on {{ roster.published_at|date:"j M Y H:i" }}. The roster is locked against edits and regeneration.</p>
+          <form method="post" action="{% url 'unpublish-action' year month %}" onsubmit="return confirm('Return this roster to draft? Credits created at publishing will be removed.');">
+            {% csrf_token %}
+            <button class="btn btn-outline-warning" type="submit">Unpublish (return to draft)</button>
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'publish-action' year month %}">
+            {% csrf_token %}
+            {% if ready.errors %}
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="accept_errors" value="yes" id="acceptErrors">
+                <label class="form-check-label small" for="acceptErrors">Publish anyway. I accept the {{ ready.errors }} remaining error(s).</label>
+              </div>
+            {% endif %}
+            <p class="small text-muted">Publishing locks the roster and creates the comp-off credits listed on the left.</p>
+            <button class="btn btn-success" type="submit">Publish roster</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header py-2 fw-semibold">Export (CSV, opens in Excel)</div>
+      <ul class="list-group list-group-flush small">
+        {% for key, label in exports %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ label }}</span>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'export' year month key %}">Download</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <a class="btn btn-outline-secondary" href="{% url 'audit' year month %}">View audit trail</a>
+  </div>
+</div>
+{% endblock %}

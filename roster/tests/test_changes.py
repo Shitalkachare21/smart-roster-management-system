@@ -98,6 +98,45 @@ class ResolverTests(SimpleTestCase):
         advice = build_advice(data_after, state_after, data_after.bps[1], day)
         self.assertTrue(any("Emp3" in text and "1.0 comp-off" in text for text in advice))
 
+    def test_advice_for_a_backup_on_a_public_holiday_mentions_the_comp_off(self):
+        holiday = date(2027, 1, 14)
+        rules = {(1, "PUBLIC_HOLIDAY"): RuleInfo(True, Decimal("1.5"), 90)}
+        data = make_data(
+            [make_bp(1)], [make_emp(1), make_emp(3)],
+            [(1, 1, "PRIMARY", 1), (3, 1, "BACKUP", 1)],
+            holidays={holiday}, rules=rules,
+        )
+        state = auto_state(data, {(1, holiday): "LEAVE", (3, holiday): "HOLIDAY"})
+        advice = build_advice(data, state, data.bps[1], holiday)
+        self.assertEqual(len(advice), 1)
+        self.assertIn("Emp3", advice[0])
+        self.assertIn("public holiday", advice[0])
+        self.assertIn("1.5 comp-off credit", advice[0])
+        self.assertIn("valid until", advice[0])
+
+    def test_no_holiday_advice_when_the_process_is_closed_that_day(self):
+        holiday = date(2027, 1, 14)
+        data = make_data(
+            [make_bp(1, cal="NO_SUN_HOLIDAYS")], [make_emp(1), make_emp(3)],
+            [(1, 1, "PRIMARY", 1), (3, 1, "BACKUP", 1)],
+            holidays={holiday},
+        )
+        state = auto_state(data, {(1, holiday): "HOLIDAY", (3, holiday): "HOLIDAY"})
+        self.assertEqual(build_advice(data, state, data.bps[1], holiday), [])
+
+    def test_holiday_advice_says_so_when_the_backup_is_not_comp_off_eligible(self):
+        holiday = date(2027, 1, 14)
+        rules = {(None, "PUBLIC_HOLIDAY"): RuleInfo(True, Decimal("1.0"), 60)}
+        data = make_data(
+            [make_bp(1)], [make_emp(1), make_emp(3, eligible=False)],
+            [(1, 1, "PRIMARY", 1), (3, 1, "BACKUP", 1)],
+            holidays={holiday}, rules=rules,
+        )
+        state = auto_state(data, {(1, holiday): "LEAVE", (3, holiday): "HOLIDAY"})
+        advice = build_advice(data, state, data.bps[1], holiday)
+        self.assertEqual(len(advice), 1)
+        self.assertIn("would not earn a comp-off credit", advice[0])
+
 
 class ChangeHelperTests(SimpleTestCase):
     def test_leave_only_changes_working_days(self):

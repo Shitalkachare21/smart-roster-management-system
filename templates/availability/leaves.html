@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Leave management - Roster Manager{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Leave management</h1>
+  <a class="btn btn-primary" href="{% url 'leave-new' %}">Record leave</a>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label class="form-label small mb-0" for="status">Status</label>
+    <select name="status" id="status" class="form-select form-select-sm">
+      <option value="">All</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <label class="form-label small mb-0" for="employee">Employee</label>
+    <select name="employee" id="employee" class="form-select form-select-sm">
+      <option value="">All</option>
+      {% for e in employees %}<option value="{{ e.id }}" {% if employee_id == e.id|stringformat:"s" %}selected{% endif %}>{{ e.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <label class="form-label small mb-0" for="month">Month</label>
+    <input type="month" name="month" id="month" class="form-control form-control-sm" value="{{ month }}">
+  </div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary" type="submit">Filter</button></div>
+  <div class="col-auto"><a class="btn btn-sm btn-outline-secondary" href="{% url 'leaves' %}">Reset</a></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Employee</th><th>Dates</th><th>Type</th><th>Status</th><th>Reason</th><th>Roster impact</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          {% with l=row.leave %}
+          <tr>
+            <td>{{ l.employee.name }}</td>
+            <td>{{ l.start_date|date:"D j M Y" }} &ndash; {{ l.end_date|date:"D j M Y" }}</td>
+            <td>{{ l.get_leave_type_display }}</td>
+            <td><span class="badge text-bg-{% if l.status == 'APPROVED' %}success{% elif l.status == 'REJECTED' %}danger{% else %}warning{% endif %}">{{ l.get_status_display }}</span></td>
+            <td class="small text-muted">{{ l.reason }}</td>
+            <td class="small">
+              {% for label, url in row.links %}<a href="{{ url }}">Check {{ label }}</a>{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="text-muted">-</span>{% endfor %}
+            </td>
+            <td class="text-end text-nowrap">
+              {% if l.status != 'APPROVED' %}
+                <form method="post" action="{% url 'leave-status' l.id 'approve' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-success">Approve</button></form>
+              {% endif %}
+              {% if l.status != 'REJECTED' %}
+                <form method="post" action="{% url 'leave-status' l.id 'reject' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Reject</button></form>
+              {% endif %}
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'leave-edit' l.id %}">Edit</a>
+              <form method="post" action="{% url 'leave-delete' l.id %}" class="d-inline" onsubmit="return confirm('Delete this leave?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button></form>
+            </td>
+          </tr>
+          {% endwith %}
+        {% empty %}
+          <tr><td colspan="7" class="text-muted">No leave matches these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">
+  Approving a leave never changes a roster by itself. Use <strong>Check</strong> to see which coverage gaps it creates and how to fix them.
+</p>
+{% endblock %}

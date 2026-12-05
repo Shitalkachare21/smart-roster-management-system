@@ -214,23 +214,39 @@ def suggest_fixes(data, state, bp_id, d, locked=frozenset(), max_fixes=4, max_ch
 
 
 def build_advice(data, state, bp, d):
-    """Options that need a human decision (they cannot be applied automatically)."""
+    """Options that need a human decision (they cannot be applied automatically).
+
+    Covers people allocated to this process who are on a weekly off, or on a public holiday
+    while this process is open. The advice says what comp-off credit they would earn.
+    """
     advice = []
     for al in data.allocations_for_bp(bp.id, roles=(Role.BACKUP,) + CORE_ROLES):
         emp = data.employees.get(al.employee_id)
-        if emp is None or state.entries.get((emp.id, d)) != "WEEKOFF":
+        if emp is None:
             continue
+        status = state.entries.get((emp.id, d))
+        if status == "WEEKOFF":
+            reason, worked_on_weekoff = "is on weekly off", True
+            closing = (
+                "This needs their agreement and has to be entered by hand in the roster editor, "
+                "where the weekly-off rule will be flagged."
+            )
+        elif status == "HOLIDAY" and bp.operates_on(d, data.holidays):
+            reason, worked_on_weekoff = "is on the public holiday", False
+            closing = "This needs their agreement and has to be entered by hand in the roster editor."
+        else:
+            continue
+
         credit = compute_credit(
             emp.comp_off_eligible, [bp.id], d, data.holidays, data.comp_off_rules,
-            worked_on_weekoff=True,
+            worked_on_weekoff=worked_on_weekoff,
         )
         if credit:
-            outcome = f"would earn {credit.credit_value} comp-off credit"
+            outcome = (
+                f"would earn {credit.credit_value} comp-off credit "
+                f"(valid until {credit.expires_on:%d %b %Y})"
+            )
         else:
             outcome = "would not earn a comp-off credit under the configured rules"
-        advice.append(
-            f"{emp.name} is on weekly off. Asking them to work {_fmt(d)} {outcome}. "
-            f"This needs their agreement and has to be entered by hand in the roster editor, "
-            f"where the weekly-off rule will be flagged."
-        )
+        advice.append(f"{emp.name} {reason}. Asking them to work {_fmt(d)} {outcome}. {closing}")
     return advice

@@ -42,4 +42,7 @@
 
   <a class="btn btn-sm {% if scope == 'changes' %}btn-warning{% else %}btn-outline-warning{% endif %}"
      href="{% url 'changes' year month %}">Changes</a>
+
+  <a class="btn btn-sm {% if scope == 'publish' %}btn-success{% else %}btn-outline-success{% endif %}"
+     href="{% url 'publish' year month %}">Publish &amp; export</a>
 </div>

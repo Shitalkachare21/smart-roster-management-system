@@ -12,6 +12,10 @@ from .views import _get_roster, _nav, _user
 WEEKDAYS = [(0, "Monday"), (1, "Tuesday"), (2, "Wednesday"), (3, "Thursday"),
             (4, "Friday"), (5, "Saturday"), (6, "Sunday")]
 
+PREFILL_KEYS = (
+    "change_type", "employee", "start_date", "end_date", "leave_type", "reason",
+    "bp", "scope", "weekday", "on_date", "min_coverage", "note",
+)
 
 def _form_context(roster):
     return {
@@ -41,7 +45,9 @@ def changes_view(request, year, month):
         except ChangeError as exc:
             messages.error(request, str(exc))
     else:
-        ctx["form"] = {"change_type": "leave"}
+        form = {"change_type": "leave"}
+        form.update({key: value for key, value in request.GET.items() if key in PREFILL_KEYS})
+        ctx["form"] = form
     return render(request, "roster/changes.html", ctx)
 
 

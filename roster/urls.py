@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_changes
+from . import views, views_changes, views_publish
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -16,4 +16,9 @@ urlpatterns = [
     path("roster/<int:year>/<int:month>/edit/apply/", views.edit_apply, name="edit-apply"),
     path("roster/<int:year>/<int:month>/changes/", views_changes.changes_view, name="changes"),
     path("roster/<int:year>/<int:month>/changes/apply/", views_changes.changes_apply, name="changes-apply"),
+    path("roster/<int:year>/<int:month>/publish/", views_publish.publish_page, name="publish"),
+    path("roster/<int:year>/<int:month>/publish/confirm/", views_publish.publish_action, name="publish-action"),
+    path("roster/<int:year>/<int:month>/unpublish/", views_publish.unpublish_action, name="unpublish-action"),
+    path("roster/<int:year>/<int:month>/export/<str:kind>.csv", views_publish.export_view, name="export"),
+    path("roster/<int:year>/<int:month>/audit/", views_publish.audit_view, name="audit"),
 ]

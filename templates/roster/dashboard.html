@@ -46,6 +46,8 @@
           <div class="d-flex flex-wrap gap-2 mb-3">
             <a class="btn btn-primary" href="{% url 'company' year month %}">Open company roster</a>
             <a class="btn btn-outline-danger" href="{% url 'issues' year month %}">View issues</a>
+            <a class="btn btn-outline-warning" href="{% url 'changes' year month %}">Changes</a>
+            <a class="btn btn-outline-success" href="{% url 'publish' year month %}">Publish &amp; export</a>
           </div>
         {% else %}
           <p class="text-muted">No roster has been generated for this month.</p>
